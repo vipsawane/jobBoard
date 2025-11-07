@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Board</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+    <link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+      <div class="row" id="candidatureAnnonce">
+            <form id="form-candidature" class="col s12" method="post" action="../api/app/controllers/candidatureController.php">
+                <div class="input-field col s6">
+                    <input id="first_name" name="prenom" type="text" class="validate">
+                    <label for="first_name">Prenom</label>
+                </div>
+                <div class="input-field col s6">
+                    <input id="last_name" name="nom" type="text" class="validate">
+                    <label for="last_name">Nom</label>
+                </div>
+                <div class="input-field col s6">
+                    <input id="email" name="email" type="email" class="validate">
+                    <label for="email">Email</label>
+                </div>
+                <div class="input-field col s6">
+                    <i class="material-icons prefix"></i>
+                    <input id="icon_telephone" name="telephone" type="tel" class="validate">
+                    <label for="icon_telephone">Telephone</label>
+                </div>
+                <!-- <form class="col s12"> -->
+                    <div class="row">
+                        <div class="input-field col s12">
+                                    <textarea id="textarea1" name="message" class="materialize-textarea" required></textarea>
+                                    <label for="textarea1">Description</label>
+                                </div>
+                    </div>
+                <!-- </form> -->
+        
+            <!-- <form action="#"> -->
+                <div >
+                    <label>CV</label>
+                    <input type="file" name="cv" id="input-cv">
+                </div>
+
+                                <div class="button_cand_ann">
+                                        <button type="button" class="btn btn-danger" id="btn-annuler">Annuler</button>
+                    <button type="submit" class="btn btn-primary" id="btn-postuler">Postuler</button>
+                    <button type="button" class="btn btn-secondary" id="btn-view-candidatures" style="display:none;margin-left:8px;">Voir mes candidatures</button>
+                                </div>
+            </form>
+        </div>
+        <script>
+            // Extraire annonce_id depuis la query string
+            const params = new URLSearchParams(window.location.search);
+            const annonceId = params.get('annonce_id');
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const form = document.getElementById('form-candidature');
+                const btnAnnuler = document.getElementById('btn-annuler');
+                const btnPostuler = document.getElementById('btn-postuler');
+
+                if (btnAnnuler) btnAnnuler.addEventListener('click', () => window.history.back());
+
+                if (!form) return;
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (!annonceId) {
+                        alert('Annonce introuvable');
+                        return;
+                    }
+
+                    // Basic client-side validation
+                    const prenom = form.querySelector('[name="prenom"]').value.trim();
+                    const nom = form.querySelector('[name="nom"]').value.trim();
+                    const email = form.querySelector('[name="email"]').value.trim();
+                    const message = form.querySelector('[name="message"]').value.trim();
+                    if (!prenom || !nom || !email || !message) {
+                        alert('Veuillez remplir tous les champs requis (Prénom, Nom, Email, Description)');
+                        return;
+                    }
+
+                    const fd = new FormData(form);
+                    fd.append('annonce_id', annonceId);
+
+                    try {
+                        const res = await fetch('../api/app/controllers/candidatureController.php', {
+                            method: 'POST',
+                            body: fd,
+                            credentials: 'include'
+                        });
+                        const json = await res.json();
+                        if (json.success) {
+                            // Remplacer le bouton Postuler par un label 'Candidature envoyée'
+                            btnPostuler.disabled = true;
+                            btnPostuler.textContent = 'Candidature envoyée';
+                            btnPostuler.classList.remove('btn-primary');
+                            btnPostuler.classList.add('btn-success');
+                                    // afficher le bouton vers la liste des candidatures
+                                    const btnView = document.getElementById('btn-view-candidatures');
+                                    if (btnView) {
+                                        btnView.style.display = 'inline-block';
+                                        btnView.addEventListener('click', ()=> window.location.href = 'candidatureUtilisateur.html');
+                                    }
+                                    alert(json.message || 'Candidature envoyée');
+                        } else {
+                            if (json.already) {
+                                btnPostuler.disabled = true;
+                                btnPostuler.textContent = 'Vous avez déjà postulé';
+                            }
+                            alert(json.message || 'Erreur');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        alert('Impossible de contacter le serveur');
+                    }
+                });
+            });
+        </script>
+        <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+.nav-wrapper{
+     background-color: blue; 
+    }
+
+     .register{ padding-left: 10px; 
+    } 
+    
+    h5{ padding-right: 5px; 
+    
+    } 
+
+    .boutons-supp {
+         display: none; 
+         /* margin-top: 20px; */
+    }
+
+#ajoutAnnonce, #candidatureAnnonce{
+     display: flex;
+     text-align: center;
+     flex-direction: column;
+     margin-top: 30px;
+     margin: 50px;
+}
+
+#ajoutAnnonce form{
+     display: flex;
+     flex-direction: column;
+}
+
+.button_cand_ann{
+     margin-top: 50px;
+}
+
+.main-index{
+     display: flex;
+}
+
+.container-index{
+     display: flex;
+     flex-direction: row;
+     flex-wrap: wrap;
+
+}
+
+
+#form-connexion{
+     margin: 0px;
+}
+
+/* Ensure form controls are readable on dark backgrounds */
+input, textarea, select, .form-control {
+     background-color: #fff !important;
+     color: #000 !important;
+     border: 1px solid #ccc !important;
+}
+
+textarea { min-height: 100px; }
+
+/* Make disabled inputs readable */
+input[disabled], textarea[disabled], select[disabled] {
+     background-color: #f5f5f5 !important;
+     color: #333 !important;
+}
+
+/* Small improvements for form spacing */
+.form-group { margin-bottom: 1rem; }
+.container { max-width: 960px; }

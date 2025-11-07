@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+    <link rel="stylesheet" href="style.css">
+    <title>Job Board</title>
+</head>
+<body>
+    <div class="header">
+        <header>
+            <nav>
+                <div class="nav-wrapper">
+                            <a href="#" class="brand-logo">Job Board</a>
+                            <ul id="nav-mobile" class="right hide-on-med-and-down">
+                                <li><a href="index.html">Acceuil</a></li>
+                                <li><a href="monespace.html">Mon Espace</a></li>
+                                <li><a href="#">Candidatures</a></li>
+                                <li><h5>Login</h5></li>
+                                <li><button class="register">Register</button></li>
+                            </ul>
+                </div>
+            </nav>
+        </header>
+    </div>
+
+    <div class="main">
+        <main>
+            <div class="container mt-4">
+                <h3>Mon profil (Organisation)</h3>
+                <form id="profile-form-org">
+                    <input type="hidden" id="org-id" />
+                    <div class="form-group"><label>Nom</label><input class="form-control" id="org-nom"></div>
+                    <div class="form-group"><label>Email</label><input class="form-control" id="org-email" disabled></div>
+                    <div class="form-group"><label>Phone</label><input class="form-control" id="org-phone"></div>
+                    <div class="form-group"><label>Description</label><textarea class="form-control" id="org-apropos"></textarea></div>
+                    <button id="save-profile-org" class="btn btn-primary">Enregistrer</button>
+                </form>
+            </div>
+            <!-- Candidatures moved to candidatureOrganisation.html to avoid duplication -->
+            
+                        <div class="container mt-4">
+                                <h3>Gestion des annonces</h3>
+                                <button id="btn-new-annonce" class="btn btn-primary" data-toggle="modal" data-target="#modalNewAnnonce">Créer une annonce</button>
+                                <div id="annonce-result" class="mt-2"></div>
+                        </div>
+
+                        <!-- Modal: Nouvelle annonce -->
+                        <div class="modal fade" id="modalNewAnnonce" tabindex="-1" role="dialog" aria-labelledby="modalNewAnnonceLabel" aria-hidden="true">
+                            <div class="modal-dialog" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="modalNewAnnonceLabel">Créer une nouvelle annonce</h5>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <form id="form-new-annonce">
+                                            <div class="form-group">
+                                                <label for="annonce-titre">Titre</label>
+                                                <input id="annonce-titre" class="form-control" name="titre" required />
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="annonce-description">Description</label>
+                                                <textarea id="annonce-description" class="form-control" name="description" rows="4" required></textarea>
+                                            </div>
+                                                                    <input type="hidden" id="annonce-entreprise" name="entreprise" />
+                                            <div id="annonce-form-error" class="text-danger" style="display:none;"></div>
+                                        </form>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Annuler</button>
+                                        <button id="submit-new-annonce" type="button" class="btn btn-primary">Créer</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+        </main>
+
+        <footer>
+            
+        </footer>
+
+    </div>
+        
+    <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9ScQZr+9V9E6w5Yk5yX6j8xA5i3t0YfRvH+8G" crossorigin="anonymous"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
+    <script src="script.js"></script>
+    <script>
+        async function fetchJSON(url, opts={}){ const r = await fetch(url, Object.assign({credentials:'include'}, opts)); return r.json(); }
+        (async function(){
+            try{
+                const js = await fetchJSON('../api/config/check_session.php');
+                if(!js.logged){ window.location.href='connexion.html'; return; }
+                const u = js.user;
+                document.getElementById('org-id').value = u.id || '';
+                document.getElementById('org-nom').value = u.nom || '';
+                document.getElementById('org-email').value = u.email || '';
+                document.getElementById('org-phone').value = u.phone || '';
+                document.getElementById('org-apropos').value = u.apropos || '';
+                // auto-fill entreprise hidden field for new annonces
+                const entEl = document.getElementById('annonce-entreprise'); if (entEl) entEl.value = u.nom || '';
+            }catch(e){ console.error(e); }
+
+            // handle new annonce modal submission
+            document.getElementById('submit-new-annonce').addEventListener('click', async ()=>{
+                const titre = document.getElementById('annonce-titre').value.trim();
+                const description = document.getElementById('annonce-description').value.trim();
+                const entreprise = document.getElementById('annonce-entreprise').value.trim();
+                const errEl = document.getElementById('annonce-form-error');
+                errEl.style.display = 'none'; errEl.innerText = '';
+                if (!titre || !description) { errEl.style.display='block'; errEl.innerText = 'Le titre et la description sont requis.'; return; }
+                try{
+                    const body = new URLSearchParams(); body.append('titre', titre); body.append('description', description); body.append('entreprise', entreprise);
+                    const r = await fetch('../api/app/controllers/annonceController.php', { method: 'POST', credentials: 'include', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: body.toString() });
+                    const res = await r.json();
+                    if (!res.success) { errEl.style.display='block'; errEl.innerText = res.message || 'Erreur lors de la création'; return; }
+                    // close modal (Bootstrap)
+                    $('#modalNewAnnonce').modal('hide');
+                    document.getElementById('annonce-result').innerText = res.message || 'Annonce créée';
+                    setTimeout(()=>location.reload(), 600);
+                }catch(err){ console.error(err); errEl.style.display='block'; errEl.innerText = 'Erreur réseau'; }
+            });
+
+            document.getElementById('save-profile-org').addEventListener('click', async (e)=>{
+                e.preventDefault();
+                const payload = { id: document.getElementById('org-id').value, nom:document.getElementById('org-nom').value, phone:document.getElementById('org-phone').value, apropos:document.getElementById('org-apropos').value };
+                try{ const res = await fetchJSON('../api/app/controllers/usersController.php', { method: 'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) }); alert(res.message||JSON.stringify(res)); }catch(e){ console.error(e); }
+            });
+
+            // load candidatures for owner's annonces (grouped by annonce)
+            try{
+                const cjs = await fetchJSON('../api/app/controllers/candidatureController.php?for_owner=1');
+                const container = document.getElementById('org-candidatures'); container.innerHTML='';
+                if(!cjs.success){ container.innerHTML = '<p>'+ (cjs.message || 'Erreur') +'</p>'; }
+                const rows = cjs.data || [];
+                if(rows.length === 0){ container.innerHTML = '<p>Aucune candidature pour vos annonces.</p>'; }
+                else{
+                    const groups = {};
+                    rows.forEach(r => {
+                        const aid = r.annonce_id || ('ann_'+(r.annonce_titre||'unknown'));
+                        if(!groups[aid]) groups[aid] = { titre: r.annonce_titre || ('Annonce ' + (r.annonce_id || '')), items: [] };
+                        groups[aid].items.push(r);
+                    });
+
+                    for(const aid in groups){
+                        const g = groups[aid];
+                        const card = document.createElement('div'); card.className = 'card mb-3';
+                        const header = document.createElement('div'); header.className = 'card-header'; header.innerText = g.titre || aid;
+                        const body = document.createElement('div'); body.className = 'card-body';
+
+                        const table = document.createElement('table'); table.className='table table-sm';
+                        table.innerHTML = '<thead><tr><th>ID</th><th>Candidat</th><th>Email</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead>';
+                        const tb = document.createElement('tbody');
+
+                        g.items.forEach(r => {
+                            const tr = document.createElement('tr');
+                            const prenom = r.prenom || '';
+                            const nom = r.nom || '';
+                            tr.innerHTML = `<td>${r.idCandidature}</td><td>${prenom} ${nom}</td><td>${r.email||''}</td><td class='statut'>${r.statut}</td><td>${r.date_candidature}</td><td class='actions'></td>`;
+                            const actionsCell = tr.querySelector('.actions');
+
+                            const acceptBtn = document.createElement('button'); acceptBtn.className='btn btn-sm btn-success mr-1'; acceptBtn.textContent='Accepter';
+                            const refuseBtn = document.createElement('button'); refuseBtn.className='btn btn-sm btn-warning mr-1'; refuseBtn.textContent='Refuser';
+                            const reloadBtn = document.createElement('button'); reloadBtn.className='btn btn-sm btn-secondary'; reloadBtn.textContent='Rafraîchir';
+                            const st = (r.statut||'').toLowerCase();
+                            if(st.indexOf('accept') !== -1) { acceptBtn.disabled = true; }
+                            if(st.indexOf('refus') !== -1) { refuseBtn.disabled = true; }
+
+                            acceptBtn.addEventListener('click', async ()=>{
+                                if(!confirm('Accepter cette candidature ?')) return;
+                                try{
+                                    const resp = await fetch('../api/app/controllers/candidatureController.php', { method: 'PATCH', credentials:'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: r.idCandidature, statut: 'acceptée' }) });
+                                    const j = await resp.json(); alert(j.message||JSON.stringify(j)); if(j.success) location.reload();
+                                }catch(e){ console.error(e); alert('Erreur'); }
+                            });
+
+                            refuseBtn.addEventListener('click', async ()=>{
+                                if(!confirm('Refuser cette candidature ?')) return;
+                                try{
+                                    const resp = await fetch('../api/app/controllers/candidatureController.php', { method: 'PATCH', credentials:'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: r.idCandidature, statut: 'refusée' }) });
+                                    const j = await resp.json(); alert(j.message||JSON.stringify(j)); if(j.success) location.reload();
+                                }catch(e){ console.error(e); alert('Erreur'); }
+                            });
+
+                            reloadBtn.addEventListener('click', ()=> location.reload());
+
+                            actionsCell.appendChild(acceptBtn);
+                            actionsCell.appendChild(refuseBtn);
+                            actionsCell.appendChild(reloadBtn);
+
+                            tb.appendChild(tr);
+                        });
+
+                        table.appendChild(tb);
+                        body.appendChild(table);
+                        card.appendChild(header);
+                        card.appendChild(body);
+                        container.appendChild(card);
+                    }
+                }
+
+                // if the URL contains a hash, scroll to the candidatures section
+                if (location.hash) {
+                    const el = document.getElementById('candidatures-section');
+                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                }
+            }catch(e){ console.error(e); document.getElementById('org-candidatures').innerHTML = '<p>Erreur de chargement</p>'; }
+        })();
+    </script>
+
+</body>
+</html>

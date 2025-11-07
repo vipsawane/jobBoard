@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+    <link rel="stylesheet" href="style.css">
+    <title>Job Board</title>
+</head>
+<body>
+    <div class="header">
+        <header>
+            <nav>
+                <div class="nav-wrapper">
+                            <a href="#" class="brand-logo">Job Board</a>
+                            <ul id="nav-mobile" class="right hide-on-med-and-down">
+                                <li><a href="index.html">Acceuil</a></li>
+                                <li><a href="monespace.html">Mon Espace</a></li>
+                                <li><a href="#">Candidatures</a></li>
+                                <li><h5>Login</h5></li>
+                                <li><button class="register">Register</button></li>
+                            </ul>
+                </div>
+            </nav>
+        </header>
+    </div>
+
+    <div class="main">
+        <main>
+            <div class="container mt-4">
+                <h3>Mon profil</h3>
+                <form id="profile-form">
+                    <input type="hidden" id="user-id" />
+                    <div class="form-group"><label>Prénom</label><input class="form-control" id="user-prenom"></div>
+                    <div class="form-group"><label>Nom</label><input class="form-control" id="user-nom"></div>
+                    <div class="form-group"><label>Email</label><input class="form-control" id="user-email" disabled></div>
+                    <div class="form-group"><label>Phone</label><input class="form-control" id="user-phone"></div>
+                    <div class="form-group"><label>A propos</label><textarea class="form-control" id="user-apropos"></textarea></div>
+                    <button id="save-profile" class="btn btn-primary">Enregistrer</button>
+                </form>
+            </div>
+
+            <div class="container mt-4">
+                <h3>Mes candidatures</h3>
+                <div id="my-candidatures">Chargement...</div>
+            </div>
+        </main>
+
+        <footer>
+            
+        </footer>
+
+    </div>
+        
+    <script src="script.js"></script>
+    <script>
+        async function fetchJSON(url, opts={}){ const r = await fetch(url, Object.assign({credentials:'include'}, opts)); return r.json(); }
+        (async function(){
+            // load session user
+            try{
+                const js = await fetchJSON('../api/config/check_session.php');
+                if(!js.logged){ window.location.href='connexion.html'; return; }
+                const u = js.user;
+                document.getElementById('user-id').value = u.id || '';
+                document.getElementById('user-prenom').value = u.prenom || '';
+                document.getElementById('user-nom').value = u.nom || '';
+                document.getElementById('user-email').value = u.email || '';
+                document.getElementById('user-phone').value = u.phone || '';
+                document.getElementById('user-apropos').value = u.apropos || '';
+            }catch(e){ console.error(e); }
+
+            document.getElementById('save-profile').addEventListener('click', async (e)=>{
+                e.preventDefault();
+                const payload = { id: document.getElementById('user-id').value, prenom:document.getElementById('user-prenom').value, nom:document.getElementById('user-nom').value, phone:document.getElementById('user-phone').value, apropos:document.getElementById('user-apropos').value };
+                try{
+                    const res = await fetchJSON('../api/app/controllers/usersController.php', { method: 'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                    alert(res.message||JSON.stringify(res));
+                }catch(e){ console.error(e); alert('Erreur'); }
+            });
+
+            // load user's candidatures grouped by annonce
+            try{
+                const cjs = await fetchJSON('../api/app/controllers/candidatureController.php?mine=1');
+                const container = document.getElementById('my-candidatures'); container.innerHTML='';
+                if(!cjs.success){ container.innerHTML = '<p>' + (cjs.message || 'Erreur') + '</p>'; }
+                const rows = cjs.data || [];
+                if(rows.length === 0){ container.innerHTML = '<p>Vous n\'avez aucune candidature.</p>'; }
+                else{
+                    // group by annonce
+                    const groups = {};
+                    rows.forEach(r => {
+                        const aid = r.annonce_id || ('ann_'+(r.annonce_titre||'unknown'));
+                        if(!groups[aid]) groups[aid] = { titre: r.annonce_titre || ('Annonce ' + (r.annonce_id || '')), items: [] };
+                        groups[aid].items.push(r);
+                    });
+
+                    for(const aid in groups){
+                        const g = groups[aid];
+                        const card = document.createElement('div'); card.className='card mb-3';
+                        const header = document.createElement('div'); header.className='card-header'; header.innerText = g.titre || aid;
+                        const body = document.createElement('div'); body.className='card-body';
+                        const table = document.createElement('table'); table.className='table table-sm';
+                        table.innerHTML = '<thead><tr><th>ID</th><th>Statut</th><th>Date</th><th>Actions</th></tr></thead>';
+                        const tb = document.createElement('tbody');
+                        g.items.forEach(r => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `<td>${r.idCandidature}</td><td>${r.statut}</td><td>${r.date_candidature}</td><td class='actions'></td>`;
+                            const actionsCell = tr.querySelector('.actions');
+                            const delBtn = document.createElement('button'); delBtn.className='btn btn-sm btn-danger'; delBtn.textContent='Supprimer';
+                            delBtn.addEventListener('click', async ()=>{
+                                if(!confirm('Supprimer cette candidature ?')) return;
+                                try{
+                                    const resp = await fetch('../api/app/controllers/candidatureController.php', { method: 'DELETE', credentials:'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id: r.idCandidature }) });
+                                    const j = await resp.json(); alert(j.message||JSON.stringify(j)); if(j.success) location.reload();
+                                }catch(e){ console.error(e); alert('Erreur'); }
+                            });
+                            actionsCell.appendChild(delBtn);
+                            tb.appendChild(tr);
+                        });
+                        table.appendChild(tb); body.appendChild(table); card.appendChild(header); card.appendChild(body); container.appendChild(card);
+                    }
+                }
+            }catch(e){ console.error(e); document.getElementById('my-candidatures').innerHTML = '<p>Erreur de chargement</p>'; }
+        })();
+    </script>
+
+</body>
+</html>

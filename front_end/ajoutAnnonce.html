@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Board</title>
+     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="row" id="ajoutAnnonce">
+        <h2>Ajout d'une annonce</h2>
+      <form id="form-ajout-annonce" class="col s12">
+        <div class="row">
+          <div class="input-field col s6">
+            <input id="input_text" name="titre" type="text" data-length="10" required>
+            <label for="input_text">Nom de l'annonce</label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="input-field col s6">
+            <textarea id="textarea2" name="description" class="materialize-textarea" data-length="120" required></textarea>
+            <label for="textarea2">Description de l'annonce</label>
+          </div>
+        </div>
+        <div class="button">
+          <button type="button" id="btn-cancel" class="btn btn-danger">Annuler</button>
+          <button type="submit" class="btn btn-primary" name="ok">Enregister</button>
+        </div>
+        <input type="hidden" id="input-entreprise" name="entreprise" />
+          
+      </form>
+    </div>
+    
+  <script>
+  async function fetchJSON(url, opts={}){ const r = await fetch(url, Object.assign({credentials:'include'}, opts)); return r.json(); }
+  (async function(){
+    // check session and auto-fill entreprise
+    try{
+      const js = await fetchJSON('../api/config/check_session.php');
+      if(!js.logged){ window.location.href='connexion.html'; return; }
+      const u = js.user || {};
+      // use organisation name (nom) as entreprise
+      document.getElementById('input-entreprise').value = u.nom || '';
+    }catch(e){ console.error(e); }
+
+    document.getElementById('btn-cancel').addEventListener('click', ()=>{ window.location.href='index.html'; });
+
+    document.getElementById('form-ajout-annonce').addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      const titre = document.getElementById('input_text').value.trim();
+      const description = document.getElementById('textarea2').value.trim();
+      const entreprise = document.getElementById('input-entreprise').value.trim();
+      if(!titre || !description){ alert('Titre et description requis'); return; }
+      const body = new URLSearchParams(); body.append('titre', titre); body.append('description', description); body.append('entreprise', entreprise);
+      try{
+        const r = await fetch('../api/app/controllers/annonceController.php', { method: 'POST', credentials: 'include', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: body.toString() });
+        const res = await r.json();
+        if(!res.success){ alert(res.message||'Erreur'); return; }
+        alert('Annonce créée'); window.location.href = 'index.html';
+      }catch(e){ console.error(e); alert('Erreur réseau'); }
+    });
+  })();
+  </script>
+</body>
+</html>
